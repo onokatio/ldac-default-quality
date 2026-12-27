@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LDAC Default Quality</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1b1d21;
+    --muted: #5d636e;
+    --line: #e3e5e9;
+    --accent: #2f6fde;
+    --accent-weak: #e6eefc;
+    --warn-bg: #fff4e0;
+    --warn-line: #f0c36d;
+    --warn-text: #6b4500;
+    --ok: #1d7a45;
+    --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121316;
+      --card: #1c1e22;
+      --text: #e7e8ea;
+      --muted: #9aa0aa;
+      --line: #2c2f35;
+      --accent: #8cb1ff;
+      --accent-weak: #1f2a40;
+      --warn-bg: #2e2412;
+      --warn-line: #7a5a1c;
+      --warn-text: #f3d39a;
+      --ok: #6fd39a;
+      --bad: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: system-ui, -apple-system, "Noto Sans JP", "Hiragino Sans", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 8px 4px 2px; letter-spacing: .01em; }
+  .lead { color: var(--muted); margin: 0 4px 18px; font-size: 13.5px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 22px 6px 8px; letter-spacing: .04em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+
+  .opt { display: flex; align-items: center; gap: 14px; padding: 14px 16px; cursor: pointer; border-top: 1px solid var(--line); }
+  .opt:first-child { border-top: 0; }
+  .opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); display: grid; place-items: center; transition: border-color .15s; }
+  .dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); transform: scale(0); transition: transform .15s; }
+  .opt input:checked + .dot { border-color: var(--accent); }
+  .opt input:checked + .dot::after { transform: scale(1); }
+  .opt input:focus-visible + .dot { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .opt:has(input:checked) { background: var(--accent-weak); }
+  .lbl { display: flex; flex-direction: column; min-width: 0; }
+  .lbl b { font-size: 16px; font-weight: 600; }
+  .lbl span { color: var(--muted); font-size: 13px; }
+  .tag { margin-left: auto; font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  .busy .opt { opacity: .55; pointer-events: none; }
+
+  .note { color: var(--muted); font-size: 13px; margin: 10px 6px 0; }
+
+  .warn { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-text); border-radius: 14px; padding: 12px 14px; margin-top: 12px; font-size: 13.5px; }
+  .warn b { display: block; margin-bottom: 2px; }
+  .hidden { display: none !important; }
+
+  dl { margin: 0; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; font-weight: 500; }
+  .ok { color: var(--ok); }
+  .bad { color: var(--bad); }
+
+  button { font: inherit; color: var(--accent); background: transparent; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; width: 100%; margin-top: 10px; cursor: pointer; }
+  button:active { background: var(--accent-weak); }
+  pre { margin: 10px 0 0; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; white-space: pre-wrap; word-break: break-all; }
+
+  #snack { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 16px); opacity: 0; visibility: hidden; pointer-events: none; background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; width: max-content; max-width: calc(100vw - 32px); transition: transform .25s, opacity .25s, visibility .25s; }
+  #snack.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LDAC 既定品質</h1>
+  <p class="lead">開発者オプションで品質を選んでいないときに使われる、LDACの既定ビットレートを選びます。</p>
+
+  <div id="noksu" class="warn hidden">
+    <b>このページはKernelSU / APatchのWebUIで開いてください。</b>
+    Magiskではモジュール一覧の「アクション」ボタンから変更できます。
+  </div>
+
+  <h2>既定値</h2>
+  <form id="opts" class="card busy" aria-label="既定のビットレート">
+    <label class="opt"><input type="radio" name="q" value="0"><span class="dot"></span>
+      <span class="lbl"><b>990 kbps</b><span>音質優先（HQ）</span></span></label>
+    <label class="opt"><input type="radio" name="q" value="1"><span class="dot"></span>
+      <span class="lbl"><b>660 kbps</b><span>バランス（SQ）</span></span></label>
+    <label class="opt"><input type="radio" name="q" value="2"><span class="dot"></span>
+      <span class="lbl"><b>330 kbps</b><span>接続優先（MQ）</span></span></label>
+    <label class="opt"><input type="radio" name="q" value="3"><span class="dot"></span>
+      <span class="lbl"><b>ABR</b><span>ベストエフォート（自動調整）</span></span><span class="tag">Android標準</span></label>
+  </form>
+  <p class="note">接続中の機器には何もしません。新しい既定値は、次にLDACで接続したときから使われます。開発者オプションで品質を選んだ接続では、そちらが優先されます。</p>
+
+  <div id="warnStack" class="warn hidden">
+    <b>このROMでは効果がありません</b>
+    Bluetoothスタックが既定値のプロパティを読みません（Android 15以前、Samsungなどの独自スタック）。
+  </div>
+  <div id="warnOffload" class="warn hidden">
+    <b>A2DPハードウェアオフロードが有効です</b>
+    オフロード中は既定値が使われません（ABRのまま）。効かせるには、開発者オプションの「Bluetooth A2DP ハードウェア オフロードを無効にする」を自分でオンにして再起動してください。このモジュールはこの設定を変更しません。
+  </div>
+
+  <h2>状態</h2>
+  <div class="card">
+    <dl>
+      <div class="row"><dt>Bluetoothスタック</dt><dd id="sStack">—</dd></div>
+      <div class="row"><dt>A2DPオフロード</dt><dd id="sOffload">—</dd></div>
+      <div class="row"><dt>プロパティの現在値</dt><dd id="sProp">—</dd></div>
+    </dl>
+  </div>
+
+  <button id="btnCodec" type="button">接続中のLDACエンコーダを確認</button>
+  <pre id="codec" class="hidden"></pre>
+</main>
+<div id="snack" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var MODDIR = "/data/adb/modules/ldac_990_default";
+  var CLI = "sh " + MODDIR + "/ldacq.sh";
+  var NAMES = { "0": "990kbps", "1": "660kbps", "2": "330kbps", "3": "ABR" };
+
+  var form = document.getElementById("opts");
+  var current = null;
+  var seq = 0;
+
+  function hasKsu() {
+    return typeof window.ksu !== "undefined" && window.ksu && typeof window.ksu.exec === "function";
+  }
+
+  // KernelSU / APatch WebUI の ksu.exec(cmd, optionsJson, callbackName) を Promise 化
+  function exec(cmd) {
+    return new Promise(function (resolve, reject) {
+      if (!hasKsu()) { reject(new Error("ksu unavailable")); return; }
+      var cb = "__ldacq_cb_" + Date.now() + "_" + (seq++);
+      window[cb] = function (errno, stdout, stderr) {
+        delete window[cb];
+        resolve({ errno: Number(errno), stdout: String(stdout || ""), stderr: String(stderr || "") });
+      };
+      try {
+        window.ksu.exec(cmd, "{}", cb);
+      } catch (e) {
+        delete window[cb];
+        reject(e);
+      }
+    });
+  }
+
+  var snackTimer = null;
+  function notify(msg) {
+    var s = document.getElementById("snack");
+    s.textContent = msg;
+    s.classList.add("show");
+    clearTimeout(snackTimer);
+    snackTimer = setTimeout(function () { s.classList.remove("show"); }, 2600);
+  }
+
+  function parseKV(text) {
+    var out = {};
+    text.split("\n").forEach(function (line) {
+      var i = line.indexOf("=");
+      if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    });
+    return out;
+  }
+
+  function setChecked(v) {
+    var r = form.querySelector('input[value="' + v + '"]');
+    if (r) r.checked = true;
+  }
+
+  function setText(id, text, cls) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.className = cls || "";
+  }
+
+  function render(st) {
+    current = st.config;
+    setChecked(st.config);
+
+    if (st.stack_support === "1") setText("sStack", "対応", "ok");
+    else if (st.stack_support === "0") setText("sStack", "非対応", "bad");
+    else setText("sStack", "不明");
+    document.getElementById("warnStack").classList.toggle("hidden", st.stack_support !== "0");
+
+    var offloadActive = st.offload_supported === "true" && st.offload_disabled !== "true";
+    if (st.offload_supported !== "true") setText("sOffload", "非対応（ソフトウェア）", "ok");
+    else if (offloadActive) setText("sOffload", "有効（反映されません）", "bad");
+    else setText("sOffload", "無効（ソフトウェア）", "ok");
+    document.getElementById("warnOffload").classList.toggle("hidden", !offloadActive);
+
+    setText("sProp", st.prop === "" ? "未設定（ABR）" : (st.prop + "（" + (NAMES[st.prop] || "?") + "）"));
+  }
+
+  function refresh() {
+    return exec(CLI + " status").then(function (r) {
+      if (r.errno !== 0) throw new Error(r.stderr || "status failed");
+      render(parseKV(r.stdout));
+    });
+  }
+
+  form.addEventListener("change", function (ev) {
+    var v = ev.target && ev.target.value;
+    if (!(v in NAMES) || v === current) return;
+    form.classList.add("busy");
+    exec(CLI + " set " + v).then(function (r) {
+      if (r.errno !== 0) throw new Error(r.stderr || "set failed");
+      notify("既定値を " + NAMES[v] + " にしました（次の接続から）");
+      return refresh();
+    }).catch(function (e) {
+      if (current !== null) setChecked(current);
+      notify("変更できませんでした: " + (e && e.message ? e.message.trim() : e));
+    }).then(function () {
+      form.classList.remove("busy");
+    });
+  });
+
+  document.getElementById("btnCodec").addEventListener("click", function () {
+    var pre = document.getElementById("codec");
+    pre.classList.remove("hidden");
+    pre.textContent = "取得中…";
+    exec(CLI + " codec").then(function (r) {
+      pre.textContent = r.stdout.trim() || "取得できませんでした（LDACで再生中に確認できます）。";
+    }).catch(function () {
+      pre.textContent = "取得できませんでした。";
+    });
+  });
+
+  if (!hasKsu()) {
+    document.getElementById("noksu").classList.remove("hidden");
+    return;
+  }
+  refresh().then(function () {
+    form.classList.remove("busy");
+  }).catch(function (e) {
+    notify("状態を読めませんでした: " + (e && e.message ? e.message : e));
+    form.classList.remove("busy");
+  });
+})();
+</script>
+</body>
+</html>

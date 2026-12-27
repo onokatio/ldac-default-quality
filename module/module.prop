@@ -1,0 +1,7 @@
+id=ldac_990_default
+name=LDAC Default Quality
+version=v1.2
+versionCode=3
+author=onokatio
+description=LDACの既定ビットレート（開発者オプション未設定時）を990/660/330kbps/ABRから選べます。アクションボタン・WebUIで変更。Android 16以降のAOSP系Bluetoothスタック向け。
+updateJson=https://raw.githubusercontent.com/onokatio/ldac-default-quality/master/update.json

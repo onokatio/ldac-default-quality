@@ -1,0 +1,11 @@
+{
+  "name": "ldac-default-quality-tests",
+  "private": true,
+  "description": "Mock tests for the LDAC Default Quality module (WebUI runs in jsdom)",
+  "scripts": {
+    "test": "bash run_tests.sh"
+  },
+  "dependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

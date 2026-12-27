@@ -1,0 +1,5 @@
+# Android の sh が読むファイルは必ず LF
+*.sh text eol=lf
+*.prop text eol=lf
+module/META-INF/** text eol=lf
+*.png binary
